@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mon Jardin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--sd:#2d8a4e;--sl:#80d4a0;--cr:#f2faf5;--ea:#7a5c2e;--st:#b8d9c4;--tx:#1a2e22;--tl:#5a7a65;--wh:#fff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--cr);color:var(--tx);display:flex;flex-direction:column;height:100dvh;}
+
+/* ── HEADER ── */
+header{background:var(--sd);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+header h1{font-family:'Playfair Display',serif;color:var(--cr);font-size:1.2rem;}
+header .inf{color:var(--sl);font-size:0.72rem;margin-left:auto;}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--sd);padding:0 8px;border-bottom:2px solid var(--st);flex-shrink:0;align-items:center;}
+.tbtn{padding:8px 18px;background:none;border:none;color:var(--sl);font-family:'DM Sans',sans-serif;font-size:0.86rem;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s;}
+.tbtn.on{color:var(--cr);border-bottom-color:#c4a882;}
+.tbtn-icon{font-size:1.1rem;padding:6px 12px;}
+
+/* ── TAB CONTENT ── */
+.tc{flex:1;overflow:hidden;min-height:0;display:flex;}
+#tp{flex-direction:column;}
+
+/* ── SIDEBAR — fixed overlay on ALL screen sizes ── */
+.sb{
+  position:fixed;top:0;left:0;bottom:0;width:270px;
+  background:#e8f7ee;border-right:2px solid var(--st);
+  padding:44px 10px 13px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:11px;
+  z-index:300;
+  transform:translateX(-105%);
+  transition:transform .28s ease;
+}
+.sb.open{transform:translateX(0);box-shadow:6px 0 28px rgba(0,0,0,.22);}
+.sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:299;}
+.sb-overlay.open{display:block;}
+.sb-close{position:absolute;top:10px;right:10px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--sd);}
+.sb h2{font-family:'Playfair Display',serif;font-size:0.93rem;color:var(--sd);border-bottom:1.5px solid var(--sl);padding-bottom:5px;}
+
+/* ── SIDEBAR ITEMS ── */
+.cl{font-size:0.67rem;font-weight:500;text-transform:uppercase;letter-spacing:1.4px;color:var(--ea);margin:3px 0;}
+.pl{display:flex;flex-direction:column;gap:4px;}
+.pi{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:8px;background:var(--wh);cursor:pointer;border:1.5px solid transparent;transition:border-color .15s;}
+.pi:hover{border-color:var(--sl);}
+.pi.sel{border-color:var(--sd);background:#d0f0e0;}
+.pe{font-size:1.1rem;width:22px;text-align:center;}
+.pn{font-size:0.81rem;font-weight:500;}
+.ps{font-size:0.67rem;color:var(--tl);}
+.ts{border-top:1.5px solid var(--st);padding-top:10px;display:flex;flex-direction:column;gap:4px;}
+.tb{padding:7px 10px;border-radius:8px;font-size:0.79rem;cursor:pointer;font-family:'DM Sans',sans-serif;border:1.5px solid var(--st);background:var(--wh);color:var(--tx);text-align:left;transition:background .12s;}
+.tb:hover{background:#e8e2d8;}
+.tb.on{background:#d0f0e0;border-color:var(--sd);color:var(--sd);font-weight:500;}
+.tb.d{color:#c0392b;border-color:#e0b4b4;}
+.tb.d:hover{background:#fce4ec;}
+.cat-header{display:flex;align-items:center;justify-content:space-between;margin:3px 0;cursor:pointer;user-select:none;}
+.cat-header:hover .cl{color:var(--sd);}
+.cat-toggle{background:none;border:none;font-size:.75rem;color:var(--tl);padding:0 4px;transition:transform .2s;cursor:pointer;line-height:1;}
+.cat-toggle.open{transform:rotate(90deg);}
+.pl{display:flex;flex-direction:column;gap:4px;overflow:hidden;max-height:0;transition:max-height .3s ease;}
+.pl.open{max-height:2000px;}
+.lock-btn{background:none;border:none;cursor:pointer;font-size:.9rem;padding:1px 4px;border-radius:5px;line-height:1;transition:background .12s;color:var(--tl);}
+.lock-btn:hover{background:#c8ecd8;}
+.lock-btn.locked{color:#e53935;}
+.cat-locked .pi{opacity:0.45;pointer-events:none;}
+.cat-locked .cl{color:#e53935 !important;}
+
+/* ── CANVAS ── */
+.ca{flex:1;overflow:hidden;position:relative;background:#a8d4b8;touch-action:none;min-height:0;}
+#gc{display:block;touch-action:none;cursor:crosshair;}
+.ca.pan #gc{cursor:grab;}
+.ca.pan.pg #gc{cursor:grabbing;}
+.zb{position:absolute;bottom:72px;right:13px;display:flex;flex-direction:column;gap:3px;}
+.zbt{width:36px;height:36px;border-radius:8px;background:var(--wh);border:1.5px solid var(--st);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0000001a;}
+.zbt:hover{background:var(--sl);}
+.co{position:absolute;bottom:72px;left:13px;background:rgba(255,255,255,.88);border-radius:7px;padding:4px 10px;font-size:0.74rem;color:var(--tl);border:1px solid var(--st);pointer-events:none;}
+#sel-indicator{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(45,138,78,.92);color:#fff;border-radius:20px;padding:5px 14px;font-size:.8rem;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;z-index:10;}
+
+/* ── TABLE TAB ── */
+#tt{flex-direction:column;overflow:auto;padding:22px 26px;}
+.st{font-family:'Playfair Display',serif;font-size:1.12rem;color:var(--sd);margin-bottom:11px;}
+table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+thead tr{background:var(--sd);color:var(--cr);}
+thead th{padding:9px 12px;font-family:'Playfair Display',serif;font-weight:400;text-align:left;}
+tbody tr{border-bottom:1px solid var(--st);}
+tbody tr:hover{background:#f0ece3;}
+tbody td{padding:8px 12px;vertical-align:middle;}
+.bg{display:inline-block;padding:2px 8px;border-radius:20px;font-size:0.72rem;font-weight:500;}
+.bf{background:#fce4ec;color:#c2185b;}.ba{background:#e8f5e9;color:#2e7d32;}.bh{background:#fff8e1;color:#f57f17;}.bam{background:#e3f2fd;color:#1565c0;}
+.rb{background:none;border:1.5px solid #e0b4b4;color:#c0392b;border-radius:6px;padding:3px 9px;font-size:0.74rem;cursor:pointer;}
+.rb:hover{background:#fce4ec;}
+.em{text-align:center;color:var(--tl);font-style:italic;padding:22px 0;}
+.lg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.li{display:flex;align-items:center;gap:5px;font-size:0.77rem;color:var(--tl);}
+.ld{width:13px;height:13px;border-radius:3px;}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:400;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--wh);border-radius:16px;width:480px;max-width:96vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.22);overflow:hidden;}
+.mhead{background:var(--sd);color:var(--cr);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;}
+.mhead h2{font-family:'Playfair Display',serif;font-size:1.05rem;}
+.mclose{background:none;border:none;color:var(--cr);font-size:1.4rem;cursor:pointer;line-height:1;}
+.mbody{padding:18px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:16px;}
+.mpl{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;border:1.5px solid var(--st);border-radius:10px;padding:8px;}
+.mpi{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:7px;background:#f7f4ef;}
+.mpi-left{display:flex;align-items:center;gap:8px;font-size:.83rem;}
+.mdel{background:none;border:1.5px solid #e0b4b4;color:#c0392b;border-radius:6px;padding:2px 9px;font-size:.74rem;cursor:pointer;}
+.mdel:hover{background:#fce4ec;}
+.madd{border-top:1.5px solid var(--st);padding-top:14px;}
+.madd h3{font-size:.82rem;font-weight:600;color:var(--sd);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.frow.full{grid-template-columns:1fr;}
+.fi{display:flex;flex-direction:column;gap:3px;}
+.fi label{font-size:.73rem;color:var(--tl);font-weight:500;}
+.fi input,.fi select{border:1.5px solid var(--st);border-radius:7px;padding:6px 9px;font-size:.83rem;font-family:'DM Sans',sans-serif;background:var(--wh);color:var(--tx);outline:none;}
+.fi input:focus,.fi select:focus{border-color:var(--sd);}
+.msave{background:var(--sd);color:var(--cr);border:none;border-radius:8px;padding:8px 20px;font-size:.85rem;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;margin-top:4px;}
+.msave:hover{background:#3d5c38;}
+.merr{font-size:.78rem;color:#c0392b;display:none;margin-top:-4px;}
+.mtab{padding:8px 18px;background:none;border:none;color:var(--tl);font-family:'DM Sans',sans-serif;font-size:.83rem;cursor:pointer;border-bottom:3px solid transparent;transition:color .15s,border-color .15s;}
+.mtab.on{color:var(--sd);border-bottom-color:var(--sd);font-weight:500;}
+.mtc{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0;}
+.mtc.on{display:flex;}
+.medit{background:#f0f7ee;border:1.5px solid var(--sd);border-radius:9px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:7px;}
+.medit-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.medit .fi label{font-size:.7rem;}
+.medit .fi input,.medit .fi select{font-size:.8rem;padding:4px 7px;}
+.medit-actions{display:flex;gap:6px;margin-top:2px;}
+.medit-save{background:var(--sd);color:var(--cr);border:none;border-radius:7px;padding:4px 13px;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.medit-cancel{background:none;border:1.5px solid var(--st);color:var(--tl);border-radius:7px;padding:4px 10px;font-size:.78rem;cursor:pointer;}
+.medit-btn{background:none;border:1.5px solid #b0c8aa;color:var(--sd);border-radius:6px;padding:2px 8px;font-size:.74rem;cursor:pointer;margin-right:3px;}
+
+/* ── MOBILE TOOLBAR (visible partout) ── */
+.mob-toolbar{display:flex;background:var(--sd);border-top:2px solid var(--sl);flex-shrink:0;padding:4px 8px;gap:4px;justify-content:space-around;}
+.mob-tool-btn{flex:1;padding:9px 4px;background:none;border:1.5px solid transparent;border-radius:10px;color:var(--sl);font-size:.75rem;cursor:pointer;font-family:'DM Sans',sans-serif;text-align:center;line-height:1.3;transition:background .12s,color .12s;}
+.mob-tool-btn.on{background:rgba(255,255,255,.18);color:var(--cr);border-color:rgba(255,255,255,.3);}
+.mob-tool-btn span{display:block;font-size:1.15rem;margin-bottom:1px;}
+
+/* ── HIDE NOTHING ── */
+#sel-indicator{display:block;}
+
+/* ── TOOLTIP ── */
+#map-tooltip{
+  display:none;position:absolute;z-index:20;
+  background:rgba(26,46,34,.92);color:#fff;
+  border-radius:10px;padding:9px 14px;
+  font-size:.82rem;line-height:1.5;
+  box-shadow:0 4px 16px rgba(0,0,0,.25);
+  pointer-events:none;white-space:nowrap;
+  border:1.5px solid var(--sl);
+}
+#map-tooltip .tt-name{font-weight:600;font-size:.9rem;}
+#map-tooltip .tt-cat{color:var(--sl);font-size:.75rem;}
+#map-tooltip .tt-pos{color:#aaa;font-size:.72rem;margin-top:2px;}
+@media(max-width:700px){
+  .modal{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;}
+  .overlay{align-items:flex-end;}
+  #tt{padding:14px 12px 80px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar overlay -->
+<div class="sb-overlay" id="sb-overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sb" id="sb">
+  <button class="sb-close" onclick="toggleSidebar()">✕</button>
+  <div><h2>🌸 Éléments</h2><p style="font-size:.71rem;color:var(--tl);margin-top:3px">Cliquez pour sélectionner, puis peignez sur le plan</p></div>
+  <div id="cat-Fleur"><div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">🌸 Fleurs</div><button class="lock-btn" title="Verrouiller" onclick="event.stopPropagation();toggleLock('Fleur','Vivace','Bulbe')">🔓</button></div><div class="pl">
+    <div class="pi" data-name="Rose" data-icon="🌹" data-cat="Fleur" data-type="" data-season="Printemps – Automne" data-color="#e91e63"><span class="pe">🌹</span><div><div class="pn">Rose</div><div class="ps">Printemps – Automne</div></div></div>
+    <div class="pi" data-name="Lavande" data-icon="💜" data-cat="Fleur" data-type="" data-season="Été" data-color="#9c27b0"><span class="pe">💜</span><div><div class="pn">Lavande</div><div class="ps">Été</div></div></div>
+    <div class="pi" data-name="Pivoine" data-icon="🌺" data-cat="Fleur" data-type="Vivace" data-season="Printemps" data-color="#f06292"><span class="pe">🌺</span><div><div class="pn">Pivoine <span style="font-size:.65rem;opacity:.7">Vivace</span></div><div class="ps">Printemps</div></div></div>
+    <div class="pi" data-name="Tournesol" data-icon="🌻" data-cat="Fleur" data-type="" data-season="Été" data-color="#fbc02d"><span class="pe">🌻</span><div><div class="pn">Tournesol</div><div class="ps">Été</div></div></div>
+    <div class="pi" data-name="Iris" data-icon="🪻" data-cat="Fleur" data-type="Bulbe" data-season="Printemps" data-color="#7c4dff"><span class="pe">🪻</span><div><div class="pn">Iris <span style="font-size:.65rem;opacity:.7">Bulbe</span></div><div class="ps">Printemps</div></div></div>
+    <div class="pi" data-name="Campanule des murets" data-icon="🔵" data-cat="Vivace" data-type="Vivace" data-season="Mai – Juillet" data-color="#7986cb"><span class="pe">🔵</span><div><div class="pn">Campanule <span style="font-size:.65rem;opacity:.7">Vivace</span></div><div class="ps">Mai – Juillet</div></div></div>
+    <div class="pi" data-name="Jacinthe Blue Pearl" data-icon="🌷" data-cat="Bulbe" data-type="Bulbe" data-season="Mars – Avril" data-color="#5c6bc0"><span class="pe">🌷</span><div><div class="pn">Jacinthe Blue Pearl <span style="font-size:.65rem;opacity:.7">Bulbe</span></div><div class="ps">Mars – Avril</div></div></div>
+    <div class="pi" data-name="Azalée japonaise" data-icon="🌺" data-cat="Bulbe" data-type="Bulbe" data-season="Mars – Mai" data-color="#e91e63"><span class="pe">🌺</span><div><div class="pn">Azalée japonaise <span style="font-size:.65rem;opacity:.7">Bulbe</span></div><div class="ps">Mars – Mai</div></div></div>
+  </div></div>
+  <div id="cat-Aromatique"><div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">🌿 Herbes Aromatiques</div><button class="lock-btn" title="Verrouiller" onclick="event.stopPropagation();toggleLock('Aromatique')">🔓</button></div><div class="pl">
+    <div class="pi" data-name="Basilic" data-icon="🌱" data-cat="Aromatique" data-season="Été" data-color="#558b2f"><span class="pe">🌱</span><div><div class="pn">Basilic</div><div class="ps">Été</div></div></div>
+    <div class="pi" data-name="Menthe" data-icon="🍃" data-cat="Aromatique" data-season="Printemps – Automne" data-color="#00897b"><span class="pe">🍃</span><div><div class="pn">Menthe</div><div class="ps">Printemps – Automne</div></div></div>
+    <div class="pi" data-name="Romarin" data-icon="🪴" data-cat="Aromatique" data-season="Toute l'année" data-color="#4caf50"><span class="pe">🪴</span><div><div class="pn">Romarin</div><div class="ps">Toute l'année</div></div></div>
+    <div class="pi" data-name="Thym" data-icon="🌾" data-cat="Aromatique" data-season="Toute l'année" data-color="#8d6e63"><span class="pe">🌾</span><div><div class="pn">Thym</div><div class="ps">Toute l'année</div></div></div>
+    <div class="pi" data-name="Ciboulette" data-icon="🥬" data-cat="Aromatique" data-season="Printemps – Été" data-color="#aed581"><span class="pe">🥬</span><div><div class="pn">Ciboulette</div><div class="ps">Printemps – Été</div></div></div>
+  </div></div>
+  <div id="cat-ArbreArbuste"><div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">🌳 Arbres & Arbustes</div><button class="lock-btn" title="Verrouiller" onclick="event.stopPropagation();toggleLock('Arbuste','Arbre','Fruitier')">🔓</button></div><div class="pl">
+    <div class="pi" data-name="Lilas" data-icon="🌳" data-cat="Arbuste" data-season="Printemps" data-color="#26a69a"><span class="pe">🌳</span><div><div class="pn">Lilas</div><div class="ps">Printemps</div></div></div>
+    <div class="pi" data-name="Buis" data-icon="🌿" data-cat="Arbuste" data-season="Toute l'année" data-color="#388e3c"><span class="pe">🌿</span><div><div class="pn">Buis</div><div class="ps">Toute l'année</div></div></div>
+    <div class="pi" data-name="Magnolia" data-icon="🌸" data-cat="Arbre" data-season="Printemps" data-color="#f48fb1"><span class="pe">🌸</span><div><div class="pn">Magnolia</div><div class="ps">Printemps</div></div></div>
+    <div class="pi" data-name="Cerisier" data-icon="🍒" data-cat="Arbre" data-season="Printemps – Été" data-color="#d32f2f"><span class="pe">🍒</span><div><div class="pn">Cerisier</div><div class="ps">Printemps – Été</div></div></div>
+    <div class="pi" data-name="Mûre Black Satin" data-icon="🫐" data-cat="Fruitier" data-season="Août – Octobre" data-color="#4a148c"><span class="pe">🫐</span><div><div class="pn">Mûre Black Satin</div><div class="ps">Août – Octobre</div></div></div>
+    <div class="pi" data-name="Nectarinier" data-icon="🍑" data-cat="Fruitier" data-season="Juillet – Septembre" data-color="#ff7043"><span class="pe">🍑</span><div><div class="pn">Nectarinier</div><div class="ps">Juillet – Septembre</div></div></div>
+    <div class="pi" data-name="Cognassier du Japon" data-icon="🍈" data-cat="Fruitier" data-season="Mai – Juin" data-color="#ef6c00"><span class="pe">🍈</span><div><div class="pn">Cognassier du Japon</div><div class="ps">Mai – Juin</div></div></div>
+  </div></div>
+  <div id="cat-Grimpante"><div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">🌿 Grimpantes</div><button class="lock-btn" title="Verrouiller" onclick="event.stopPropagation();toggleLock('Grimpante')">🔓</button></div><div class="pl">
+    <div class="pi" data-name="Bignone Mme Galen" data-icon="🧡" data-cat="Grimpante" data-season="Été" data-color="#e64a19"><span class="pe">🧡</span><div><div class="pn">Bignone Mme Galen</div><div class="ps">Été</div></div></div>
+    <div class="pi" data-name="Clématite Pink Perfection" data-icon="🌸" data-cat="Grimpante" data-season="Mai – Juin" data-color="#f06292"><span class="pe">🌸</span><div><div class="pn">Clématite Pink Perfection</div><div class="ps">Mai – Juin</div></div></div>
+    <div class="pi" data-name="Glycine de Chine" data-icon="💜" data-cat="Grimpante" data-season="Avril – Mai" data-color="#7b1fa2"><span class="pe">💜</span><div><div class="pn">Glycine de Chine</div><div class="ps">Avril – Mai</div></div></div>
+  </div></div>
+  <div id="cat-Amenagement"><div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">🏗 Aménagements</div><button class="lock-btn" title="Verrouiller" onclick="event.stopPropagation();toggleLock('Allée','Bâtiment','Aménagement')">🔓</button></div><div class="pl">
+    <div class="pi" data-name="Allée (gravier)" data-icon="🪨" data-cat="Allée" data-season="–" data-color="#c8b89a" data-render="allee"><span class="pe">🪨</span><div><div class="pn">Allée (gravier)</div><div class="ps">Revêtement</div></div></div>
+    <div class="pi" data-name="Allée (dallage)" data-icon="⬜" data-cat="Allée" data-season="–" data-color="#b0aaa0" data-render="dalle"><span class="pe">⬜</span><div><div class="pn">Allée (dallage)</div><div class="ps">Revêtement</div></div></div>
+    <div class="pi" data-name="Allée (gazon)" data-icon="🟩" data-cat="Allée" data-season="–" data-color="#7caa6a" data-render="gazon"><span class="pe">🟩</span><div><div class="pn">Allée (gazon)</div><div class="ps">Revêtement</div></div></div>
+    <div class="pi" data-name="Maison" data-icon="🏠" data-cat="Bâtiment" data-season="–" data-color="#8b6f47" data-render="batiment"><span class="pe">🏠</span><div><div class="pn">Maison</div><div class="ps">Bâtiment</div></div></div>
+    <div class="pi" data-name="Abri de jardin" data-icon="🏚" data-cat="Bâtiment" data-season="–" data-color="#a0856a" data-render="batiment"><span class="pe">🏚</span><div><div class="pn">Abri de jardin</div><div class="ps">Bâtiment</div></div></div>
+    <div class="pi" data-name="Serre" data-icon="🪟" data-cat="Bâtiment" data-season="–" data-color="#90caf9" data-render="serre"><span class="pe">🪟</span><div><div class="pn">Serre</div><div class="ps">Bâtiment</div></div></div>
+    <div class="pi" data-name="Terrasse" data-icon="🟫" data-cat="Allée" data-season="–" data-color="#bc8a5f" data-render="terrasse"><span class="pe">🟫</span><div><div class="pn">Terrasse</div><div class="ps">Revêtement</div></div></div>
+    <div class="pi" data-name="Bassin / Mare" data-icon="💧" data-cat="Aménagement" data-season="–" data-color="#4fc3f7" data-render="eau"><span class="pe">💧</span><div><div class="pn">Bassin / Mare</div><div class="ps">Eau</div></div></div>
+  </div></div>
+  <div class="ts">
+    <div class="cl">Outils</div>
+    <button class="tb on" id="bpaint">🖌 Peindre (cliquer-glisser)</button>
+    <button class="tb" id="berase">🧹 Effacer</button>
+    <button class="tb" id="bpan">✋ Naviguer</button>
+    <button class="tb d" id="breset">🗑 Tout effacer</button>
+    <button class="tb" id="bmanage" style="margin-top:4px">⚙️ Gérer les éléments</button>
+  </div>
+</aside>
+
+<!-- Plan tab -->
+<div id="tp" class="tc on">
+  <div class="ca" id="ca">
+    <div id="sel-indicator"></div>
+    <canvas id="gc"></canvas>
+    <div id="map-tooltip"></div>
+    <div class="zb">
+      <button class="zbt" id="zin">＋</button>
+      <button class="zbt" id="zout">－</button>
+      <button class="zbt" id="zfit">⊡</button>
+    </div>
+    <div class="co" id="co">–</div>
+  </div>
+</div>
+
+<!-- Mobile bottom toolbar -->
+<div class="mob-toolbar" id="mob-toolbar">
+  <button class="mob-tool-btn on" id="mb-paint" onclick="mobSetMode('paint')"><span>🖌</span>Peindre</button>
+  <button class="mob-tool-btn" id="mb-erase" onclick="mobSetMode('erase')"><span>🧹</span>Effacer</button>
+  <button class="mob-tool-btn" id="mb-pan" onclick="mobSetMode('pan')"><span>✋</span>Naviguer</button>
+  <button class="mob-tool-btn" id="mb-elements" onclick="toggleSidebar()"><span>🌿</span>Éléments</button>
+</div>
+
+<!-- Tableau tab -->
+
+<!-- Modal gérer les éléments -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mhead">
+      <h2>⚙️ Gérer les éléments</h2>
+      <button class="mclose" id="mclose">✕</button>
+    </div>
+    <div style="display:flex;background:#f0f7ee;border-bottom:2px solid var(--st);">
+      <button class="mtab on" data-mtab="melems" onclick="switchMTab('melems')">🌿 Éléments</button>
+      <button class="mtab" data-mtab="mcats" onclick="switchMTab('mcats')">🏷 Catégories</button>
+    </div>
+    <div id="melems" class="mtc on">
+      <div class="mbody">
+        <div><div class="cl" style="margin-bottom:6px">Éléments actuels</div><div class="mpl" id="mpl"></div></div>
+        <button onclick="toggleAddForm('add-elem-form', this)" style="margin-top:8px;background:var(--sd);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.83rem;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;text-align:left;">➕ Ajouter un élément</button>
+        <div id="add-elem-form" style="display:none;margin-top:8px;background:#f0f7ee;border:1.5px solid var(--st);border-radius:10px;padding:14px 12px;">
+          <div class="frow">
+            <div class="fi"><label>Emoji / Icône</label><input id="f-icon" type="text" maxlength="4" placeholder="🌷"></div>
+            <div class="fi"><label>Nom</label><input id="f-name" type="text" placeholder="Ex: Tulipe"></div>
+          </div>
+          <div class="frow">
+            <div class="fi"><label>Catégorie</label><select id="f-cat"></select></div>
+            <div class="fi"><label>Type (optionnel)</label>
+              <select id="f-type">
+                <option value="">—</option>
+                <option value="Vivace">Vivace</option>
+                <option value="Bulbe">Bulbe</option>
+              </select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fi"><label>Couleur (carte)</label><input id="f-color" type="color" value="#a8d5a2" style="height:36px;padding:2px 4px;cursor:pointer;"></div>
+            <div class="fi"><label>Rendu visuel</label>
+              <select id="f-render">
+                <option value="">Couleur unie</option>
+                <option value="allee">Gravier</option>
+                <option value="dalle">Dallage</option>
+                <option value="gazon">Gazon</option>
+                <option value="terrasse">Terrasse bois</option>
+                <option value="batiment">Bâtiment (hachuré)</option>
+                <option value="serre">Serre (vitré)</option>
+                <option value="eau">Eau / Bassin</option>
+              </select>
+            </div>
+          </div>
+          <div class="frow full"><div class="fi"><label>Saison / Note</label><input id="f-season" type="text" placeholder="Ex: Printemps – Été"></div></div>
+          <div class="merr" id="merr">⚠ Veuillez remplir au moins l'icône et le nom.</div>
+          <button class="msave" id="msave">✅ Ajouter l'élément</button>
+        </div>
+      </div>
+    </div>
+    <div id="mcats" class="mtc">
+      <div class="mbody">
+        <div><div class="cl" style="margin-bottom:6px">Catégories actuelles</div><div class="mpl" id="mcatlist"></div></div>
+        <button onclick="toggleAddForm('add-cat-form', this)" style="margin-top:8px;background:var(--sd);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.83rem;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;text-align:left;">➕ Ajouter une catégorie</button>
+        <div id="add-cat-form" style="display:none;margin-top:8px;background:#f0f7ee;border:1.5px solid var(--st);border-radius:10px;padding:14px 12px;">
+          <div class="frow">
+            <div class="fi"><label>Emoji</label><input id="nc-icon" type="text" maxlength="4" placeholder="🌵"></div>
+            <div class="fi"><label>Nom</label><input id="nc-name" type="text" placeholder="Ex: Cactus"></div>
+          </div>
+          <div class="frow">
+            <div class="fi"><label>Couleur fond</label><input id="nc-bg" type="color" value="#e8f5e9" style="height:36px;padding:2px 4px;cursor:pointer;"></div>
+            <div class="fi"><label>Couleur bordure</label><input id="nc-border" type="color" value="#81c784" style="height:36px;padding:2px 4px;cursor:pointer;"></div>
+          </div>
+          <div class="merr" id="ncat-err">⚠ Veuillez remplir l'emoji et le nom.</div>
+          <button class="msave" id="ncat-save">✅ Ajouter la catégorie</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLS=108,ROWS=80,CM=0.25,CPX=10;
+let grid=new Array(ROWS*COLS).fill(null),vx=0,vy=0,sc=1,mode='paint',sel=null,painting=false,panning=false,ps={x:0,y:0};
+const lockedCats=new Set();
+const cat={};
+document.querySelectorAll('.pi').forEach(e=>{cat[e.dataset.name]={name:e.dataset.name,icon:e.dataset.icon,cat:e.dataset.cat,season:e.dataset.season,color:e.dataset.color,render:e.dataset.render||''};});
+const area=document.getElementById('ca'),cv=document.getElementById('gc'),ctx=cv.getContext('2d');
+
+function resize(){cv.width=area.clientWidth;cv.height=area.clientHeight;draw();}
+function fitView(){const pad=28,sw=(area.clientWidth-pad*2)/(COLS*CPX),sh=(area.clientHeight-pad*2)/(ROWS*CPX);sc=Math.min(sw,sh);vx=(area.clientWidth-COLS*CPX*sc)/2;vy=(area.clientHeight-ROWS*CPX*sc)/2;draw();}
+function zoomAt(f,cx,cy){vx=cx-(cx-vx)*f;vy=cy-(cy-vy)*f;sc=Math.max(0.04,Math.min(sc*f,25));draw();}
+
+function drawCell(ctx, x, y, cs, p) {
+  const render = p.render || '';
+  if (render === 'batiment') {
+    ctx.fillStyle = p.color + 'dd';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    ctx.save();
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 0.7;
+    ctx.globalAlpha = 0.45;
+    const step = Math.max(3, cs/3);
+    for (let d = -cs; d < cs*2; d += step) {
+      ctx.beginPath(); ctx.moveTo(x+d, y); ctx.lineTo(x+d+cs, y+cs); ctx.stroke();
+    }
+    ctx.restore();
+  } else if (render === 'dalle') {
+    ctx.fillStyle = p.color + 'cc';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 0.6;
+    ctx.strokeRect(x+1.5, y+1.5, cs-3, cs-3);
+  } else if (render === 'allee') {
+    ctx.fillStyle = p.color + 'cc';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    if (cs > 5) {
+      ctx.save(); ctx.globalAlpha = 0.3;
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(x + 2 + Math.floor(i * cs/3.5), y + 2 + Math.floor(i * cs/4), 1.5, 1.5);
+      }
+      ctx.restore();
+    }
+  } else if (render === 'gazon') {
+    ctx.fillStyle = p.color + 'cc';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+  } else if (render === 'serre') {
+    ctx.fillStyle = p.color + '55';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    ctx.strokeStyle = '#5b9bd5';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x+.5, y+.5, cs-1, cs-1);
+    if (cs > 8) {
+      ctx.beginPath(); ctx.moveTo(x+cs/2, y+1); ctx.lineTo(x+cs/2, y+cs-1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+1, y+cs/2); ctx.lineTo(x+cs-1, y+cs/2); ctx.stroke();
+    }
+  } else if (render === 'terrasse') {
+    ctx.fillStyle = p.color + 'cc';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 0.5;
+    if (cs > 6) { ctx.beginPath(); ctx.moveTo(x, y+cs/2); ctx.lineTo(x+cs, y+cs/2); ctx.stroke(); }
+  } else if (render === 'eau') {
+    ctx.fillStyle = p.color + 'aa';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+    if (cs > 8) {
+      ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(x+2, y+cs*0.4); ctx.quadraticCurveTo(x+cs*0.4, y+cs*0.2, x+cs-2, y+cs*0.4); ctx.stroke();
+      ctx.restore();
+    }
+  } else {
+    ctx.fillStyle = p.color + 'bb';
+    ctx.fillRect(x+.5, y+.5, cs-1, cs-1);
+  }
+  if (cs > 16 && p.icon) {
+    ctx.font = `${Math.min(cs*.68,20)}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.icon, x+cs/2, y+cs/2);
+  }
+}
+
+function draw(){
+  const w=cv.width,h=cv.height,cs=CPX*sc;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#c8edd8';ctx.fillRect(vx,vy,COLS*cs,ROWS*cs);
+  const c0=Math.max(0,Math.floor(-vx/cs)),c1=Math.min(COLS-1,Math.ceil((w-vx)/cs));
+  const r0=Math.max(0,Math.floor(-vy/cs)),r1=Math.min(ROWS-1,Math.ceil((h-vy)/cs));
+  for(let r=r0;r<=r1;r++){for(let c=c0;c<=c1;c++){
+    const x=vx+c*cs,y=vy+r*cs,p=grid[r*COLS+c];
+    if(p){ drawCell(ctx,x,y,cs,p); }
+    else{ctx.fillStyle='#e8f7ee';ctx.fillRect(x+.5,y+.5,cs-1,cs-1);}
+    if(cs>3){ctx.strokeStyle=cs>7?'#cdc7bc88':'#ccc7bc44';ctx.lineWidth=.5;ctx.strokeRect(x+.5,y+.5,cs-1,cs-1);}
+  }}
+  if(cs>5){ctx.strokeStyle='#88888855';ctx.lineWidth=cs>10?1:.5;
+    for(let c=0;c<=COLS;c+=4){const x=vx+c*cs;ctx.beginPath();ctx.moveTo(x,vy);ctx.lineTo(x,vy+ROWS*cs);ctx.stroke();}
+    for(let r=0;r<=ROWS;r+=4){const y=vy+r*cs;ctx.beginPath();ctx.moveTo(vx,y);ctx.lineTo(vx+COLS*cs,y);ctx.stroke();}
+  }
+  if(cs>14){ctx.fillStyle='#666';ctx.font=`${Math.min(cs*1.2,10)}px DM Sans,sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';
+    for(let c=0;c<=COLS;c+=4)ctx.fillText(`${c/4}m`,vx+c*cs,vy-2);
+    ctx.textAlign='right';ctx.textBaseline='middle';
+    for(let r=0;r<=ROWS;r+=4)ctx.fillText(`${r/4}m`,vx-3,vy+r*cs);
+  }
+  ctx.strokeStyle='#2d8a4e';ctx.lineWidth=2;ctx.strokeRect(vx,vy,COLS*cs,ROWS*cs);
+  ctx.lineWidth=2.5;
+  for(let r=r0;r<=r1;r++){for(let c=c0;c<=c1;c++){
+    const p=grid[r*COLS+c];
+    if(!p) continue;
+    const x=vx+c*cs, y=vy+r*cs;
+    const top=r===0||!grid[(r-1)*COLS+c]||grid[(r-1)*COLS+c].name!==p.name;
+    const bottom=r===ROWS-1||!grid[(r+1)*COLS+c]||grid[(r+1)*COLS+c].name!==p.name;
+    const left=c===0||!grid[r*COLS+(c-1)]||grid[r*COLS+(c-1)].name!==p.name;
+    const right=c===COLS-1||!grid[r*COLS+(c+1)]||grid[r*COLS+(c+1)].name!==p.name;
+    ctx.strokeStyle='rgba(0,0,0,0.6)';
+    ctx.beginPath();
+    if(top){ctx.moveTo(x,y);ctx.lineTo(x+cs,y);}
+    if(bottom){ctx.moveTo(x,y+cs);ctx.lineTo(x+cs,y+cs);}
+    if(left){ctx.moveTo(x,y);ctx.lineTo(x,y+cs);}
+    if(right){ctx.moveTo(x+cs,y);ctx.lineTo(x+cs,y+cs);}
+    ctx.stroke();
+  }}
+}
+
+function cellAt(ex,ey){const cs=CPX*sc,c=Math.floor((ex-vx)/cs),r=Math.floor((ey-vy)/cs);if(c<0||c>=COLS||r<0||r>=ROWS)return null;return{r,c,idx:r*COLS+c};}
+function applyAt(ex,ey){const cell=cellAt(ex,ey);if(!cell)return;
+  if(mode==='erase'){
+    if(grid[cell.idx]){
+      if(lockedCats.has(grid[cell.idx].cat))return;
+      grid[cell.idx]=null;draw();
+    }
+  } else if(mode==='paint'&&sel){
+    if(grid[cell.idx]&&lockedCats.has(grid[cell.idx].cat))return;
+    if(!grid[cell.idx]||grid[cell.idx].name!==sel.name){grid[cell.idx]={...sel};draw();}
+  }
+}
+
+// Tooltip
+const tooltip=document.getElementById('map-tooltip');
+let tooltipTimeout=null;
+
+// ── Calendrier par plante ──
+// Mois : 0=Jan … 11=Déc
+const PLANT_CALENDAR={
+  // Floraison (vert), Taille (rouge), Récolte (orange)
+  // format: {f:[mois...], t:[mois...], r:[mois...]}
+  'Campanule des murets':       {f:[4,5,6],          t:[],              r:[]},
+  'Azalée japonaise':           {f:[2,3,4],           t:[6],             r:[]},
+  'Mûre Black Satin':           {f:[4],               t:[],              r:[7,8,9]},
+  'Nectarinier':                {f:[1,2,3],           t:[1,2,3],         r:[6,7,8]},
+  'Bignone Mme Galen':          {f:[6,7,8],           t:[6,7,8],         r:[]},
+  'Jacinthe Blue Pearl':        {f:[2,3],             t:[3,4],           r:[]},
+  'Clématite Pink Perfection':  {f:[4,5],             t:[],              r:[]},
+  'Glycine de Chine':           {f:[3,4],             t:[2,3],           r:[]},
+  'Cognassier du Japon':        {f:[4,5],             t:[5,6],           r:[]},
+  // Plantes existantes
+  'Rose':        {f:[4,5,6,7,8,9],  t:[],  r:[]},
+  'Lavande':     {f:[5,6,7,8],      t:[],  r:[]},
+  'Pivoine':     {f:[4,5],          t:[],  r:[]},
+  'Tournesol':   {f:[6,7,8],        t:[],  r:[]},
+  'Iris':        {f:[4,5],          t:[],  r:[]},
+  'Basilic':     {f:[6,7,8],        t:[],  r:[6,7,8]},
+  'Menthe':      {f:[5,6,7,8,9],    t:[],  r:[4,5,6,7,8,9]},
+  'Romarin':     {f:[1,2,3,4],      t:[],  r:[0,1,2,3,4,5,6,7,8,9,10,11]},
+  'Thym':        {f:[3,4,5,6],      t:[],  r:[0,1,2,3,4,5,6,7,8,9,10,11]},
+  'Ciboulette':  {f:[4,5,6],        t:[],  r:[3,4,5,6,7,8]},
+};
+
+const MOIS=['J','F','M','A','M','J','J','A','S','O','N','D'];
+
+function calendarHtml(name){
+  const cal=PLANT_CALENDAR[name];
+  if(!cal)return '';
+  const rows=[];
+  // Légende + cases
+  const makeRow=(label,color,months)=>{
+    const cases=MOIS.map((m,i)=>{
+      const active=months.includes(i);
+      return `<div style="width:16px;height:14px;border-radius:3px;background:${active?color:'rgba(255,255,255,.12)'};display:flex;align-items:center;justify-content:center;font-size:.5rem;color:${active?'#fff':'rgba(255,255,255,.35)'}">${m}</div>`;
+    }).join('');
+    return `<div style="display:flex;align-items:center;gap:4px;margin-top:4px"><span style="font-size:.65rem;color:rgba(255,255,255,.6);width:50px;flex-shrink:0">${label}</span><div style="display:flex;gap:2px">${cases}</div></div>`;
+  };
+  let html='';
+  if(cal.f&&cal.f.length) html+=makeRow('🌸 Floraison','#4caf50',cal.f);
+  if(cal.t&&cal.t.length) html+=makeRow('✂️ Taille','#e53935',cal.t);
+  if(cal.r&&cal.r.length) html+=makeRow('🧺 Récolte','#fb8c00',cal.r);
+  return html;
+}
+
+function showTooltip(ex,ey){
+  const cell=cellAt(ex,ey);
+  if(!cell||!grid[cell.idx]){hideTooltip();return;}
+  const p=grid[cell.idx];
+  const mx=(cell.c*CM).toFixed(2),my=(cell.r*CM).toFixed(2);
+  const cal=calendarHtml(p.name);
+  const typeBadge=p.type?`<span style="background:rgba(255,255,255,.15);border-radius:10px;padding:1px 7px;font-size:.7rem;margin-left:4px">${p.type}</span>`:'';
+  tooltip.innerHTML=`
+    <div class="tt-name">${p.icon} ${p.name}${typeBadge}</div>
+    <div class="tt-cat">${p.cat} · ${p.season}</div>
+    ${cal}
+    <div class="tt-pos">x=${mx}m, y=${my}m</div>`;
+  let tx=ex+14, ty=ey-10;
+  tooltip.style.display='block';
+  const tw=tooltip.offsetWidth, th=tooltip.offsetHeight;
+  if(tx+tw>area.clientWidth-10)tx=ex-tw-14;
+  if(ty+th>area.clientHeight-10)ty=ey-th-10;
+  if(ty<10)ty=10;
+  tooltip.style.left=tx+'px';
+  tooltip.style.top=ty+'px';
+  clearTimeout(tooltipTimeout);
+  tooltipTimeout=setTimeout(hideTooltip,4500);
+}
+
+function hideTooltip(){
+  tooltip.style.display='none';
+  clearTimeout(tooltipTimeout);
+}
+
+cv.addEventListener('mousedown',e=>{
+  if(mode==='pan'){
+    panning=true;ps={x:e.clientX-vx,y:e.clientY-vy};area.classList.add('pg');
+    showTooltip(e.offsetX,e.offsetY);
+  } else {
+    hideTooltip();
+    painting=true;applyAt(e.offsetX,e.offsetY);
+  }
+});
+cv.addEventListener('mousemove',e=>{
+  if(panning){vx=e.clientX-ps.x;vy=e.clientY-ps.y;draw();hideTooltip();}
+  else if(painting)applyAt(e.offsetX,e.offsetY);
+  const cell=cellAt(e.offsetX,e.offsetY),co=document.getElementById('co');
+  co.textContent=cell?`Col ${cell.c+1} · Lig ${cell.r+1}  (${(cell.c*CM).toFixed(2)}m, ${(cell.r*CM).toFixed(2)}m)`:'Hors jardin';});
+window.addEventListener('mouseup',()=>{painting=false;panning=false;area.classList.remove('pg');});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY);},{passive:false});
+
+// Touch
+let pinchDist0=null,pinchVx0=null,pinchVy0=null;
+function getTouchPos(t){const r=cv.getBoundingClientRect();return{x:t.clientX-r.left,y:t.clientY-r.top};}
+function touchDist(t1,t2){return Math.hypot(t2.clientX-t1.clientX,t2.clientY-t1.clientY);}
+function touchMid(t1,t2,r){return{x:(t1.clientX+t2.clientX)/2-r.left,y:(t1.clientY+t2.clientY)/2-r.top};}
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(e.touches.length===1){
+    const p=getTouchPos(e.touches[0]);
+    if(mode==='pan'){
+      panning=true;ps={x:e.touches[0].clientX-vx,y:e.touches[0].clientY-vy};
+      showTooltip(p.x,p.y);
+    } else{painting=true;applyAt(p.x,p.y);hideTooltip();}
+  } else if(e.touches.length===2){
+    painting=false;panning=false;
+    pinchDist0=touchDist(e.touches[0],e.touches[1]);
+    pinchVx0=vx;pinchVy0=vy;
+    hideTooltip();
+  }
+},{passive:false});
+cv.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1){
+    const p=getTouchPos(e.touches[0]);
+    if(panning){vx=e.touches[0].clientX-ps.x;vy=e.touches[0].clientY-ps.y;draw();}
+    else if(painting)applyAt(p.x,p.y);
+  } else if(e.touches.length===2&&pinchDist0){
+    const rect=cv.getBoundingClientRect();
+    const mid=touchMid(e.touches[0],e.touches[1],rect);
+    const dist=touchDist(e.touches[0],e.touches[1]);
+    zoomAt(dist/pinchDist0,mid.x,mid.y);
+    pinchDist0=dist;pinchVx0=vx;pinchVy0=vy;
+  }
+},{passive:false});
+cv.addEventListener('touchend',e=>{
+  if(e.touches.length<2)pinchDist0=null;
+  if(e.touches.length===0){painting=false;panning=false;}
+},{passive:false});
+
+// Sidebar toggle
+function toggleSidebar(){
+  const sb=document.getElementById('sb');
+  const ov=document.getElementById('sb-overlay');
+  const open=sb.classList.toggle('open');
+  ov.classList.toggle('open',open);
+}
+
+function toggleCat(header){
+  const pl=header.nextElementSibling;
+  const btn=header.querySelector('.cat-toggle');
+  const isOpen=pl.classList.toggle('open');
+  if(btn)btn.classList.toggle('open',isOpen);
+}
+
+function toggleAddForm(id, btn){
+  const form=document.getElementById(id);
+  const isOpen=form.style.display==='none';
+  form.style.display=isOpen?'block':'none';
+  btn.style.background=isOpen?'#1a6b38':'var(--sd)';
+}
+
+// Selected indicator
+function updateSelIndicator(){
+  const el=document.getElementById('sel-indicator');
+  if(!el)return;
+  if(sel&&mode==='paint'){el.textContent=`${sel.icon} ${sel.name}`;el.style.display='block';}
+  else if(mode==='erase'){el.textContent='🧹 Mode effacer';el.style.display='block';}
+  else{el.style.display='none';}
+}
+
+function setMode(m){
+  mode=m;
+  ['paint','erase','pan'].forEach(x=>{
+    const b=document.getElementById('b'+x);if(b)b.classList.toggle('on',x===m);
+    const mb=document.getElementById('mb-'+x);if(mb)mb.classList.toggle('on',x===m);
+  });
+  if(m==='pan')area.classList.add('pan');else area.classList.remove('pan');
+  updateSelIndicator();
+}
+
+function mobSetMode(m){setMode(m);}
+
+document.querySelectorAll('.pi').forEach(e=>{e.addEventListener('click',()=>{
+  sel={name:e.dataset.name,icon:e.dataset.icon,cat:e.dataset.cat,season:e.dataset.season,color:e.dataset.color,render:e.dataset.render||''};
+  document.querySelectorAll('.pi').forEach(x=>x.classList.remove('sel'));
+  e.classList.add('sel');
+  setMode('paint');
+  if(window.innerWidth<=700)toggleSidebar();
+});});
+
+document.getElementById('bpaint').addEventListener('click',()=>setMode('paint'));
+document.getElementById('berase').addEventListener('click',()=>setMode('erase'));
+document.getElementById('bpan').addEventListener('click',()=>setMode('pan'));
+document.getElementById('breset').addEventListener('click',()=>{if(!confirm('Effacer tout le jardin ?'))return;grid=new Array(ROWS*COLS).fill(null);draw();});
+document.getElementById('zin').addEventListener('click',()=>zoomAt(1.3,cv.width/2,cv.height/2));
+document.getElementById('zout').addEventListener('click',()=>zoomAt(1/1.3,cv.width/2,cv.height/2));
+document.getElementById('zfit').addEventListener('click',fitView);
+
+function renderTable(){}
+function removePlant(name){grid=grid.map(p=>p&&p.name===name?null:p);draw();}
+
+window.addEventListener('resize',resize);
+resize();fitView();
+
+// ===================== ELEMENTS & CATEGORIES =====================
+let plants=[];
+document.querySelectorAll('.pi').forEach(e=>{
+  plants.push({name:e.dataset.name,icon:e.dataset.icon,cat:e.dataset.cat,season:e.dataset.season,color:e.dataset.color,render:e.dataset.render||''});
+});
+
+// Plantes issues du tableau Excel
+plants.push(
+  {name:'Campanule des murets',     icon:'🔵',cat:'Vivace',   type:'Vivace',season:'Mai – Juillet',      color:'#7986cb',render:''},
+  {name:'Mûre Black Satin',         icon:'🫐',cat:'Fruitier', type:'',      season:'Août – Octobre',      color:'#4a148c',render:''},
+  {name:'Nectarinier',              icon:'🍑',cat:'Fruitier', type:'',      season:'Juillet – Septembre', color:'#ff7043',render:''},
+  {name:'Cognassier du Japon',      icon:'🍈',cat:'Fruitier', type:'',      season:'Mai – Juin',          color:'#ef6c00',render:''},
+  {name:'Bignone Mme Galen',        icon:'🧡',cat:'Grimpante',type:'',      season:'Été',                 color:'#e64a19',render:''},
+  {name:'Clématite Pink Perfection',icon:'🌸',cat:'Grimpante',type:'',      season:'Mai – Juin',          color:'#f06292',render:''},
+  {name:'Glycine de Chine',         icon:'💜',cat:'Grimpante',type:'',      season:'Avril – Mai',         color:'#7b1fa2',render:''},
+  {name:'Jacinthe Blue Pearl',      icon:'🌷',cat:'Bulbe',    type:'Bulbe', season:'Mars – Avril',        color:'#5c6bc0',render:''},
+  {name:'Azalée japonaise',         icon:'🌺',cat:'Bulbe',    type:'Bulbe', season:'Mars – Mai',          color:'#e91e63',render:''}
+);
+
+let categories=[
+  {id:'Fleur',       label:'Fleurs',                   icon:'🌸',cats:['Fleur','Vivace','Bulbe'],                  bg:'#fce4ec',border:'#f48fb1'},
+  {id:'Aromatique',  label:'Herbes Aromatiques',        icon:'🌿',cats:['Aromatique'],                             bg:'#fff8e1',border:'#ffd54f'},
+  {id:'ArbreArbuste',label:'Arbres & Arbustes',icon:'🌳',cats:['Arbuste','Arbre','Fruitier'],           bg:'#e8f5e9',border:'#81c784'},
+  {id:'Grimpante',   label:'Grimpantes',                icon:'🌿',cats:['Grimpante'],                              bg:'#e8f5e9',border:'#66bb6a'},
+  {id:'Amenagement', label:'Aménagements',              icon:'🏗',cats:['Allée','Bâtiment','Aménagement'],         bg:'#e3f2fd',border:'#64b5f6'},
+];
+
+function catOptions(){return categories.flatMap(g=>g.cats.map(c=>`<option value="${c}">${g.icon} ${c}</option>`)).join('');}
+function refreshCatSelect(){['f-cat','ei-cat'].forEach(id=>{const s=document.getElementById(id);if(s)s.innerHTML=catOptions();});}
+
+function openModal(){switchMTab('melems');document.getElementById('overlay').classList.add('open');}
+function closeModal(){document.getElementById('overlay').classList.remove('open');}
+document.getElementById('bmanage').addEventListener('click',openModal);
+document.getElementById('mclose').addEventListener('click',closeModal);
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))closeModal();});
+
+window.switchMTab=function(tabId){
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('on',b.dataset.mtab===tabId));
+  document.querySelectorAll('.mtc').forEach(t=>t.classList.toggle('on',t.id===tabId));
+  if(tabId==='mcats')renderCatList();
+  if(tabId==='melems'){refreshCatSelect();renderModalList();}
+};
+
+function renderCatList(){
+  const el=document.getElementById('mcatlist');
+  el.innerHTML=categories.map((g)=>`
+    <div class="mpi">
+      <div class="mpi-left">
+        <div style="width:13px;height:13px;border-radius:3px;background:${g.bg};border:1.5px solid ${g.border};flex-shrink:0"></div>
+        <span style="font-size:1.05rem">${g.icon}</span>
+        <span><strong>${g.label}</strong><span style="color:var(--tl);font-size:.72rem"> — ${g.cats.join(', ')}</span></span>
+      </div>
+      <button class="mdel" onclick="deleteCat('${g.id}')">🗑</button>
+    </div>`).join('');
+}
+
+window.deleteCat=function(id){
+  const idx=categories.findIndex(g=>g.id===id);
+  if(idx===-1)return;
+  const g=categories[idx];
+  const used=plants.some(p=>g.cats.includes(p.cat));
+  const msg=used
+    ?`Supprimer "${g.label}" et ses éléments ?`
+    :`Supprimer la catégorie "${g.label}" ?`;
+  // Inline confirmation replacing the category row
+  const el=document.getElementById('mcatlist');
+  const rows=el.querySelectorAll('.mpi, .mpi-confirm');
+  // Find the row for this id
+  const btn=el.querySelector(`button[onclick="deleteCat('${id}')"]`);
+  if(!btn)return;
+  const row=btn.closest('.mpi');
+  if(!row)return;
+  row.outerHTML=`<div class="mpi-confirm" style="background:#fff0f0;border:1.5px solid #e53935;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <span style="font-size:.82rem;color:#c62828">${msg}</span>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button class="mdel" onclick="confirmDeleteCat('${id}')">✅ Oui</button>
+      <button class="medit-cancel" onclick="renderCatList()">Annuler</button>
+    </div>
+  </div>`;
+};
+
+window.confirmDeleteCat=function(id){
+  const idx=categories.findIndex(g=>g.id===id);
+  if(idx===-1)return;
+  const g=categories[idx];
+  const used=plants.some(p=>g.cats.includes(p.cat));
+  if(used){const rm=new Set(g.cats);plants=plants.filter(p=>!rm.has(p.cat));grid=grid.map(p=>p&&rm.has(p.cat)?null:p);draw();}
+  g.cats.forEach(c=>lockedCats.delete(c));
+  categories.splice(idx,1);
+  rebuildSidebar();refreshCatSelect();renderCatList();
+};
+
+document.getElementById('ncat-save').addEventListener('click',()=>{
+  const icon=document.getElementById('nc-icon').value.trim();
+  const name=document.getElementById('nc-name').value.trim();
+  const bg=document.getElementById('nc-bg').value;
+  const border=document.getElementById('nc-border').value;
+  const err=document.getElementById('ncat-err');
+  if(!icon||!name){err.style.display='block';return;}
+  err.style.display='none';
+  if(categories.find(g=>g.label.toLowerCase()===name.toLowerCase())){alert('Cette catégorie existe déjà.');return;}
+  categories.push({id:'c_'+Date.now(),label:name,icon,cats:[name],bg,border});
+  rebuildSidebar();refreshCatSelect();renderCatList();
+  document.getElementById('nc-icon').value='';document.getElementById('nc-name').value='';
+  document.getElementById('nc-bg').value='#e8f5e9';document.getElementById('nc-border').value='#81c784';
+  const form=document.getElementById('add-cat-form');
+  if(form)form.style.display='none';
+});
+
+function renderModalList(editIdx=null){
+  const el=document.getElementById('mpl');
+  if(!plants.length){el.innerHTML='<div style="color:var(--tl);font-style:italic;font-size:.82rem;padding:6px">Aucun élément.</div>';return;}
+  refreshCatSelect();
+  const catOpts=catOptions();
+  const renderOpts=[['','Couleur unie'],['allee','Gravier'],['dalle','Dallage'],['gazon','Gazon'],['terrasse','Terrasse bois'],['batiment','Bâtiment (hachuré)'],['serre','Serre (vitré)'],['eau','Eau / Bassin']].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  const indexed=plants.map((p,i)=>({p,i}));
+  let html='';
+  categories.forEach(g=>{
+    const items=indexed.filter(({p})=>g.cats.includes(p.cat));
+    if(!items.length)return;
+    html+=`<div style="margin-bottom:8px"><div style="font-size:.67rem;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;color:#555;background:${g.bg};border:1px solid ${g.border};border-radius:6px;padding:3px 9px;margin-bottom:4px">${g.icon} ${g.label}</div><div style="display:flex;flex-direction:column;gap:4px;padding-left:4px">`;
+    items.forEach(({p,i})=>{
+      if(p.name===editIdx){
+        html+=`<div class="medit"><div class="medit-row"><div class="fi"><label>Icône</label><input id="ei-icon" value="${p.icon}" maxlength="4"></div><div class="fi"><label>Nom</label><input id="ei-name" value="${p.name}"></div></div><div class="medit-row"><div class="fi"><label>Catégorie</label><select id="ei-cat">${catOpts.replace(`value="${p.cat}"`,`value="${p.cat}" selected`)}</select></div><div class="fi"><label>Couleur</label><input id="ei-color" type="color" value="${p.color}" style="height:32px;padding:2px 4px;cursor:pointer;"></div></div><div class="medit-row"><div class="fi"><label>Rendu visuel</label><select id="ei-render">${renderOpts.replace(`value="${p.render||''}"`,`value="${p.render||''}" selected`)}</select></div><div class="fi"><label>Saison</label><input id="ei-season" value="${p.season}"></div></div><div class="medit-actions"><button class="medit-save" onclick="saveEdit('${p.name}')">✅ Enregistrer</button><button class="medit-cancel" onclick="renderModalList()">Annuler</button></div></div>`;
+      } else {
+        html+=`<div class="mpi"><div class="mpi-left"><div style="width:12px;height:12px;border-radius:3px;background:${p.color};flex-shrink:0"></div><span style="font-size:1.05rem">${p.icon}</span><span><strong>${p.name}</strong><span style="color:var(--tl);font-size:.72rem"> · ${p.season}</span></span></div><div style="display:flex;gap:4px;flex-shrink:0"><button class="medit-btn" onclick="renderModalList('${p.name}')">✏️</button><button class="mdel" onclick="deletePlant('${p.name}')">🗑</button></div></div>`;
+      }
+    });
+    html+=`</div></div>`;
+  });
+  const known=new Set(categories.flatMap(g=>g.cats));
+  const orphans=indexed.filter(({p})=>!known.has(p.cat));
+  if(orphans.length){
+    html+=`<div style="margin-bottom:8px"><div style="font-size:.67rem;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;color:#555;background:#f5f5f5;border:1px solid #ccc;border-radius:6px;padding:3px 9px;margin-bottom:4px">❓ Sans catégorie</div><div style="display:flex;flex-direction:column;gap:4px;padding-left:4px">`;
+    orphans.forEach(({p})=>{html+=`<div class="mpi"><div class="mpi-left"><span>${p.icon}</span><span><strong>${p.name}</strong></span></div><div style="display:flex;gap:4px"><button class="medit-btn" onclick="renderModalList('${p.name}')">✏️</button><button class="mdel" onclick="deletePlant('${p.name}')">🗑</button></div></div>`;});
+    html+=`</div></div>`;
+  }
+  el.innerHTML=html||'<div style="color:var(--tl);font-style:italic;font-size:.82rem;padding:6px">Aucun élément.</div>';
+}
+
+window.saveEdit=function(oldName){
+  const icon=document.getElementById('ei-icon').value.trim();
+  const name=document.getElementById('ei-name').value.trim();
+  if(!icon||!name){alert('Icône et nom requis.');return;}
+  const newPlant={name,icon,cat:document.getElementById('ei-cat').value,color:document.getElementById('ei-color').value,render:document.getElementById('ei-render').value,season:document.getElementById('ei-season').value.trim()||"Toute l'année"};
+  grid=grid.map(p=>p&&p.name===oldName?{...p,...newPlant}:p);
+  const idx=plants.findIndex(p=>p.name===oldName);
+  if(idx!==-1)plants[idx]=newPlant;
+  rebuildSidebar();renderModalList();draw();
+};
+
+window.deletePlant=function(name){
+  // Inline confirmation
+  const el=document.getElementById('mpl');
+  const btn=el.querySelector(`button.mdel[onclick="deletePlant('${name}')"]`);
+  if(!btn)return;
+  const row=btn.closest('.mpi');
+  if(!row)return;
+  row.outerHTML=`<div class="mpi-confirm" style="background:#fff0f0;border:1.5px solid #e53935;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <span style="font-size:.82rem;color:#c62828">Supprimer "${name}" ?</span>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      <button class="mdel" onclick="confirmDeletePlant('${name}')">✅ Oui</button>
+      <button class="medit-cancel" onclick="renderModalList()">Annuler</button>
+    </div>
+  </div>`;
+};
+
+window.confirmDeletePlant=function(name){
+  plants=plants.filter(p=>p.name!==name);
+  rebuildSidebar();renderModalList();
+};
+
+document.getElementById('msave').addEventListener('click',()=>{
+  const icon=document.getElementById('f-icon').value.trim();
+  const name=document.getElementById('f-name').value.trim();
+  const cat=document.getElementById('f-cat').value;
+  const type=document.getElementById('f-type')?.value||'';
+  const color=document.getElementById('f-color').value;
+  const render=document.getElementById('f-render').value;
+  const season=document.getElementById('f-season').value.trim()||"Toute l'année";
+  const err=document.getElementById('merr');
+  if(!icon||!name){err.style.display='block';return;}
+  err.style.display='none';
+  if(plants.find(p=>p.name.toLowerCase()===name.toLowerCase())){alert('Un élément avec ce nom existe déjà.');return;}
+  plants.push({name,icon,cat,type,season,color,render});
+  rebuildSidebar();renderModalList();
+  document.getElementById('f-icon').value='';document.getElementById('f-name').value='';
+  document.getElementById('f-season').value='';document.getElementById('f-color').value='#a8d5a2';document.getElementById('f-render').value='';
+  if(document.getElementById('f-type'))document.getElementById('f-type').value='';
+  const form=document.getElementById('add-elem-form');
+  if(form)form.style.display='none';
+});
+
+window.toggleLock=function(...cats){
+  const g=categories.find(g=>g.cats.join()===cats.join());
+  if(!g)return;
+  const anyLocked=cats.some(c=>lockedCats.has(c));
+  cats.forEach(c=>anyLocked?lockedCats.delete(c):lockedCats.add(c));
+  const locked=cats.some(c=>lockedCats.has(c));
+  const btn=document.querySelector(`#cat-${g.id} .lock-btn`);
+  const sec=document.querySelector(`#cat-${g.id}`);
+  if(btn){btn.textContent=locked?'🔒':'🔓';btn.classList.toggle('locked',locked);}
+  if(sec)sec.classList.toggle('cat-locked',locked);
+};
+
+function rebuildSidebar(){
+  const sb=document.getElementById('sb');
+  // Remove category divs (keep first 2 children: close btn + title div, keep last child: tools div)
+  const children=[...sb.children];
+  children.slice(2,-1).forEach(c=>c.remove());
+  const toolsDiv=sb.lastElementChild;
+  categories.forEach(g=>{
+    const items=plants.filter(p=>g.cats.includes(p.cat));
+    if(!items.length)return;
+    const locked=g.cats.some(c=>lockedCats.has(c));
+    const div=document.createElement('div');
+    div.id=`cat-${g.id}`;
+    if(locked)div.classList.add('cat-locked');
+    div.innerHTML=`<div class="cat-header" onclick="toggleCat(this)"><button class="cat-toggle">▶</button><div class="cl">${g.icon} ${g.label}</div><button class="lock-btn${locked?' locked':''}" title="Verrouiller" onclick="event.stopPropagation();toggleLock(${g.cats.map(c=>`'${c}'`).join(',')})">${locked?'🔒':'🔓'}</button></div><div class="pl">${items.map(p=>`<div class="pi" data-name="${p.name}" data-icon="${p.icon}" data-cat="${p.cat}" data-type="${p.type||''}" data-season="${p.season}" data-color="${p.color}" data-render="${p.render||''}"><span class="pe">${p.icon}</span><div><div class="pn">${p.name}${p.type?` <span style="font-size:.6rem;opacity:.6">${p.type}</span>`:''}</div><div class="ps">${p.season}</div></div></div>`).join('')}</div>`;
+    sb.insertBefore(div,toolsDiv);
+  });
+  document.querySelectorAll('.pi').forEach(e=>{
+    e.addEventListener('click',()=>{
+      sel={name:e.dataset.name,icon:e.dataset.icon,cat:e.dataset.cat,type:e.dataset.type||'',season:e.dataset.season,color:e.dataset.color,render:e.dataset.render||''};
+      document.querySelectorAll('.pi').forEach(x=>x.classList.remove('sel'));
+      e.classList.add('sel');setMode('paint');
+      if(window.innerWidth<=700)toggleSidebar();
+    });
+  });
+}
+
+refreshCatSelect();
+
+// ===================== SAUVEGARDE =====================
+const SAVE_KEY='monJardin_v1';
+const BIN_ID='69c016b9b7ec241ddc90e21e';
+const API_KEY='$2a$10$8y8tn./jXxd.43FDGh8qNuUXwZsnsr39QOTt5J4D9.Jw76ZgMarlu';
+const BIN_URL=`https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+function getState(){
+  return{grid:grid.map(p=>p?{name:p.name,icon:p.icon,cat:p.cat,season:p.season,color:p.color,render:p.render||''}:null),plants,categories};
+}
+// Plantes et catégories par défaut (référence)
+const DEFAULT_PLANTS=[...plants];
+const DEFAULT_CATEGORIES=[...categories];
+
+refreshCatSelect();
+rebuildSidebar();
+
+function applyState(state){
+  if(!state)return;
+  // Merge categories: keep defaults + add any saved custom ones not already present
+  if(state.categories&&state.categories.length){
+    state.categories.forEach(sc=>{
+      if(!categories.find(c=>c.id===sc.id))categories.push(sc);
+    });
+  }
+  // Merge plants: keep defaults + add any saved ones not already present
+  if(state.plants&&state.plants.length){
+    state.plants.forEach(sp=>{
+      if(!plants.find(p=>p.name===sp.name))plants.push(sp);
+    });
+  }
+  if(state.grid)grid=state.grid.map(p=>p?{...p}:null);
+  rebuildSidebar();refreshCatSelect();draw();renderTable();
+}
+async function saveAll(){
+  const state=getState();
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}
+  try{
+    await fetch(BIN_URL,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},body:JSON.stringify(state)});
+  }catch(e){}
+}
+async function loadAll(){
+  try{
+    const r=await fetch(BIN_URL+'?meta=false',{headers:{'X-Master-Key':API_KEY}});
+    if(!r.ok)throw new Error();
+    const state=await r.json();
+    if(state&&(state.plants||state.grid)){applyState(state);try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
+  }catch(e){
+    try{const raw=localStorage.getItem(SAVE_KEY);if(raw)applyState(JSON.parse(raw));}catch(e2){}
+  }
+}
+let autoSaveTimer=null;
+window.addEventListener('mouseup',()=>{clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(saveAll,1500);});
+window.addEventListener('touchend',()=>{clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(saveAll,1500);});
+loadAll();
+</script>
+</body>
+</html>
